@@ -22,26 +22,33 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Przygotuj Gradle
+      - name: Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
 
       - name: Android SDK
-        uses: android-actions/setup-android@v3
+        run: |
+          echo "ANDROID_HOME=/usr/local/lib/android/sdk" >> $GITHUB_ENV
+          echo "/usr/local/lib/android/sdk/cmdline-tools/latest/bin" >> $GITHUB_PATH
 
-      - name: Pobierz Android SDK 35
-        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+      - name: Licencje Android
+        run: |
+          yes | sdkmanager --licenses || true
+
+      - name: Instalacja Android SDK
+        run: |
+          sdkmanager --install "platforms;android-35" "build-tools;35.0.0"
 
       - name: Rozpakuj projekt
         run: unzip -q moj-czas-pracy-android-projekt.zip
 
-      - name: Zbuduj APK
+      - name: Budowanie APK
         run: |
           cd MojCzasPracyAndroid
           gradle assembleDebug
 
-      - name: Udostępnij APK
+      - name: Zapisz APK
         uses: actions/upload-artifact@v4
         with:
           name: Moj-Czas-Pracy-APK
