@@ -33,20 +33,29 @@ jobs:
           echo "/usr/local/lib/android/sdk/cmdline-tools/latest/bin" >> $GITHUB_PATH
 
       - name: Licencje Android
-        run: |
-          yes | sdkmanager --licenses || true
+        run: yes | sdkmanager --licenses || true
 
       - name: Instalacja Android SDK
-        run: |
-          sdkmanager --install "platforms;android-35" "build-tools;35.0.0"
+        run: sdkmanager --install "platforms;android-35" "build-tools;35.0.0"
 
       - name: Rozpakuj projekt
         run: unzip -q moj-czas-pracy-android-projekt.zip
 
+      - name: Ustaw Java na 17
+        run: |
+          cat > ci.init.gradle <<'EOF'
+          allprojects {
+            tasks.withType(org.gradle.api.tasks.compile.JavaCompile).configureEach {
+              sourceCompatibility = '17'
+              targetCompatibility = '17'
+            }
+          }
+          EOF
+
       - name: Budowanie APK
         run: |
           cd MojCzasPracyAndroid
-          gradle assembleDebug
+          gradle -I ../ci.init.gradle assembleDebug
 
       - name: Zapisz APK
         uses: actions/upload-artifact@v4
