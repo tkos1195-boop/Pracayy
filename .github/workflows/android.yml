@@ -1,5 +1,5 @@
 
-name: Budowanie Mój Czas Pracy APK
+name: Budowanie Moj Czas Pracy APK
 
 on:
   workflow_dispatch:
@@ -16,49 +16,61 @@ jobs:
       - name: Pobierz projekt
         uses: actions/checkout@v4
 
-      - name: Java 17
+      - name: Ustaw Java 17
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
 
-      - name: Gradle
+      - name: Przygotuj Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
 
-      - name: Android SDK
+      - name: Przygotuj Android SDK
         run: |
           echo "ANDROID_HOME=/usr/local/lib/android/sdk" >> $GITHUB_ENV
           echo "/usr/local/lib/android/sdk/cmdline-tools/latest/bin" >> $GITHUB_PATH
 
-      - name: Licencje Android
+      - name: Akceptuj licencje Android
         run: yes | sdkmanager --licenses || true
 
-      - name: Instalacja Android SDK
-        run: sdkmanager --install "platforms;android-35" "build-tools;35.0.0"
+      - name: Zainstaluj Android SDK
+        run: |
+          sdkmanager --install "platforms;android-35" "build-tools;35.0.0"
 
       - name: Rozpakuj projekt
-        run: unzip -q moj-czas-pracy-android-projekt.zip
+        run: |
+          unzip -q moj-czas-pracy-android-projekt.zip
+          ls -la
 
-      - name: Ustaw Java na 17
+      - name: Ustaw zgodne wersje Java i Kotlin
         run: |
           cat > ci.init.gradle <<'EOF'
           allprojects {
             tasks.withType(org.gradle.api.tasks.compile.JavaCompile).configureEach {
-              sourceCompatibility = '17'
-              targetCompatibility = '17'
+              sourceCompatibility = '1.8'
+              targetCompatibility = '1.8'
+            }
+
+            tasks.configureEach { task ->
+              if (task.name.toLowerCase().contains('kotlin')) {
+                if (task.hasProperty('kotlinOptions')) {
+                  task.kotlinOptions.jvmTarget = '1.8'
+                }
+              }
             }
           }
           EOF
 
-      - name: Budowanie APK
+      - name: Buduj aplikację APK
         run: |
           cd MojCzasPracyAndroid
-          gradle -I ../ci.init.gradle assembleDebug
+          gradle --no-daemon -I ../ci.init.gradle assembleDebug
 
-      - name: Zapisz APK
+      - name: Zapisz gotowy APK
         uses: actions/upload-artifact@v4
         with:
           name: Moj-Czas-Pracy-APK
           path: MojCzasPracyAndroid/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
